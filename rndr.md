@@ -1,0 +1,2 @@
+## The `ngRndr.rndr` directive
+

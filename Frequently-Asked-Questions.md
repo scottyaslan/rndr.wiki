@@ -1,139 +1,86 @@
 Some issues/questions come up more than once and I'll try to pull together some boilerplate answers here.
 
-* [Can't pass same parameters to `pivot()` and `pivotUI()`](#params)
-* [Multiple Aggregators in the UI and Renderers](#multi)
-* [Accessing/saving PivotTable State](#accessingsaving-pivottable-state)
+* [Multiple Aggregators](#multi)
+* [Accessing/saving State](#accessingsaving-state)
 * [Server-side integration](#server-side-integration)
 * [Input Data Size](#input-data-size)
-* [Hiding Totals in built-in Table Renderer](#totals)
 * [Pagination in built-in Table Renderer](#pagination)
-* [Sorting in built-in Table Renderer](#sorting-in-built-in-table-renderer)
-* [Drilldown in built-in Table Renderer](#drilldown-in-built-in-table-renderer)
+* [Drilldown in built-in Table Renderer](#drilldown-in-datatable-renderer)
 * [Subtotals in built-in Table Renderer](#subtotals)
-* [Heatmap Colour Scale](#heatmap-colour-scale)
-* [Exporting Renderer output to Excel or Images](#exporting-renderer-output-to-excel-or-images)
-* [Supporting Charting library X ](#supporting-charting-library-x-chartjs-highcharts-etc)
+* [Heatmap Color Scale](#heatmap-color-scale)
+* [Exporting DataTable renderer output to Excel](#exporting-datatable-renderer-output-to-excel])
+* [Exporting Google Charts renderer output to image](#exporting-gchart-renderer-output-to-image])
+* [Supporting Charting library X ](#supporting-charting-library-x)
 * [Pie Charts in the chart renderers](#pie-charts-in-the-chart-renderers)
 
-### <a name="params">Can't pass same parameters to `pivot()` and `pivotUI()`
-
-**Related Issues**: [#456](https://github.com/nicolaskruchten/pivottable/issues/456), [#451](https://github.com/nicolaskruchten/pivottable/issues/451), [#446](https://github.com/nicolaskruchten/pivottable/issues/446)
-
-**Question**: Why can't I call `pivot()` with the same parameters as `pivotUI()` and vice versa?
-
-**Current answer**: These two functions do different things and so take different parameters. 
-
-* `pivotUI()` takes `aggregators`/`renderers` *objects* and `aggregatorName`/`rendererName` *keys*, because it must display a list of aggregators and renderers in its UI, while pre-loading with a specific aggregator and renderer. 
-* `pivot()` on the other hand takes a pair of `aggregator`/`renderer` *functions* in order to generate its output. (`pivot()` also takes an `aggregatorName` parameter but this is used only as a label in certain renderers.)
-
-### <a name="multi">Multiple Aggregators in the UI and Renderers
-
-**Related Issues**: [#30](https://github.com/nicolaskruchten/pivottable/issues/30), [#73](https://github.com/nicolaskruchten/pivottable/issues/73)
+### <a name="multi">Multiple Aggregators
 
 **Question**: How can I use multiple aggregators? For example, showing a table which has sum(x) and avg(x) or sum(x) and sum(y)?
 
-**Current answer**: PivotTable.js currently supports only one Aggregator in the drag'n'drop UI and in the built-in Renderer. I'm not sure how to gracefully support the creation of multiple Aggregators in the UI at the moment, nor am I clear on how Renderers like the Google Chart Renderers would support multiple Aggregators. If you need this feature you could implement your own custom Aggregator which displays multiple values, or your own custom Renderer using the built-in Table Renderer as a starting point (like the person who shared their work in [issue #30](https://github.com/nicolaskruchten/pivottable/issues/30)) but if you need UI support you may need to modify the UI code.
+**Current answer**: `rndr` data views currently support use of only one Aggregator. I'm not sure how to gracefully support the creation of multiple Aggregators, nor am I clear on how Renderers like the Google Chart Renderers would support multiple Aggregators. If you need this feature you could implement your own custom Aggregator which displays multiple values, or your own custom Renderer using the built-in DataTable Renderer as a starting point.
 
-### Accessing/saving PivotTable State
+### <a name="accessingsaving-state">Accessing/saving State
 
-**Related Issues**: [saved search](https://github.com/nicolaskruchten/pivottable/issues?q=is%3Aissue+onrefresh)
+**Question**: How can I access the state of a visualization?
 
-**Question**: How can I access the user-selected options and/or state of the PivotTable?
+**Current answer**: The short answer is that it is possible to serialize an `rndr` visualization to a JSON string. See the documentation for [[RenderingEngine]] `meta()`. But the specific implementation for doing so is left to the users of this library.
 
-**Current answer**: you can pass in a parameter to `pivotUI()` called `onRefresh` which is a function which will be called with the current configuration every time the user changes anything in the UI. If you call `pivotUI()` with this configuration and the same input, it will restore this state. This can be used to store the configuration in a cookie, or save/reload state etc. You can see an [example of this in action here](http://nicolas.kruchten.com/pivottable/examples/onrefresh.html).
+### <a name="server-side-integration">Server-side integration
 
-### Server-side integration
+**Question**: Can I integrate `rndr` with an OLAP Server? Can some of the computation be done server-side?
 
-**Related Issues**: [#150](https://github.com/nicolaskruchten/pivottable/issues/150)
+**Current answer**: `rndr` is designed to be a browser-side component, and requires all the data that it is to operate on to be supplied up front in the browser: no AJAX-style interactions once loaded. In that sense, you can integrate this library with any server which is able to provide data in a compatible format, but there is no 'deep' integration beyond the original data load. That said, one could potentially use the rendering engine metadata available through [[RenderingEngine]] `meta()` to gather the necessary information to make a call to an OLAP server, update the data view, and `draw()` the visualization.
 
-**Question**: Can I integrate PivotTable.js with an OLAP Server? Can some of the computation be done server-side?
-
-**Current answer**: PivotTable.js is designed to be a browser-side component, and requires all the data that it is to operate on to be supplied up front in the browser: no AJAX-style interactions once loaded. In that sense, you can integrate this library with any server which is able to provide data in a compatible format, but there is no 'deep' integration beyond the original data load. That said, some people in [#150](https://github.com/nicolaskruchten/pivottable/issues/150) seem to have gotten somewhere with different server-side models.
-
-### Input Data Size
-
-**Related Issues**: [#36](https://github.com/nicolaskruchten/pivottable/issues/36), [#90](https://github.com/nicolaskruchten/pivottable/issues/90), [#203](https://github.com/nicolaskruchten/pivottable/issues/203)
+### <a name="input-data-size">Input Data Size
 
 **Question**: How big can the input data be?
 
-**Current answer**: the best answer so far is "try it and see", as the performance of the system will depend on the machine/browser being used, the exact nature of the aggregators etc. It's proven difficult to give rules of thumb for estimating what will work well beyond 100,000 records, but certainly up to that point results seem satisfactory for most applications.
+**Current answer**: The best answer so far is "try it and see", as the performance of the system will depend on the machine/browser being used, the exact nature of the aggregators etc. It's proven difficult to give rules of thumb for estimating what will work well beyond 100,000 records, but certainly up to that point results seem satisfactory for most applications.
 
-### <a name="totals">Hiding Totals in the Table Renderer
+### <a name="pagination">Pagination in the DataTable Renderer
 
-**Related Issues**: [#500](../issues/500), [#445](../issues/445), [#382](../issues/382), [#255](../issues/255)
+**Question**: Can I paginate the results in the built-in DataTable renderer?
 
-**Question**: Can I hide the totals in the built-in table renderer?
+**Current answer**: This is not a supported feature of the DataTable (or any) built-in renderer. However, the excellent [Datatables](https://datatables.net/) jquery plugin provides many extensions and plugins which can eaily be applied to the output of the [[DataTable]] renderer AND it supports pagination.
 
-**Current answer**: Yes, with the following CSS.
+### <a name="drilldown-in-datatable-renderer">Drilldown in built-in DataTable Renderers
 
-```css
-.pvtTotal, .pvtTotalLabel, .pvtGrandTotal {display: none}
-```
+**Question**: How can I get 'drilldown' functionality in the built-in DataTable, Heatmaps, and DataTable Barcharts renderer so that when I double-click on a cell, the relevant records are somehow made visible?
 
-### <a name="pagination">Pagination in the Table Renderer
+**Current answer**: Some pivot table implementations allow you to 'drill down' or 'drill through' a given table cell to get more information about the records that a cell is summarizing. This is possible with the built-in DataTable Renderer but you must implement your own listener (See [[RenderersProvider]] DataTables section for information on triggering events) to provide 'deep' integration beyond the original data load. See [Server-side integration](#server-side-integration) as well.
 
-**Related Issues**: [#476](https://github.com/nicolaskruchten/pivottable/issues/476), [#477](https://github.com/nicolaskruchten/pivottable/issues/477), [#286](https://github.com/nicolaskruchten/pivottable/issues/286)
+### <a name="subtotals">Subtotals with Expand/Collapse in built-in DataTable renderer
 
-**Question**: Can I paginate the results in the built-in table renderer?
+**Question**: How can I display subtotals in the built-in DataTable Renderer?
 
-**Current answer**: This is not a supported feature of any built-in renderer. If you need this you will need to write your own renderer or apply a jQuery transformation to the output of the built-in ones using another library.
+**Current answer**: The built-in DataTable renderer doesn't support subtotals.  However, the excellent [Datatables](https://datatables.net/) jquery plugin provides many extensions and plugins which can eaily be applied to the output of the [[DataTable]] renderer AND it supports subtotals.
 
-### Sorting in built-in Table Renderer
+### <a name="heatmap-color-scale">DataTable Heatmap renderer Color Scale
 
-**Related Issues**: [#48](https://github.com/nicolaskruchten/pivottable/issues/48), [#44](https://github.com/nicolaskruchten/pivottable/issues/44)
+**Question**: How can I get a different color scale than the default white-to-red?
 
-**Question**: How can I sort the table by cell value or using my own sorting function in the built-in Table Renderer?
+**Current answer**: You can set the `colorScaleGenerator` parameter on the options arguement when configuring the DataTable renderer to specify a custom color scale. See [[DataTables]].
 
-**Current answer**:  PivotTable.js today sorts column and row headers using an overrideable 'natural sort' so it will sort letters and numbers intuitively. 
+### <a name="exporting-datatable-renderer-output-to-excel">Exporting DataTable renderer output to Excel
 
-Sorting by cell-values is not currently possible with the built-in Table Renderer. It's very hard to implement due to colspans and rowspans when you have more than one attribute in the `cols` or `rows` position. If you need this feature you should implement your own custom Renderer using the built-in Table Renderer as a starting point. There's also a third-party wrapper available here: http://www.nrecosite.com/pivot_table_aspnet.aspx
+**Question**: How can I export the output of the built-in DataTable Renderer to Excel?
 
-### Drilldown in built-in Table Renderer
+**Current answer**: Again, the excellent [Datatables](https://datatables.net/) jquery plugin provides many extensions and plugins which can eaily be applied to the output of the [[DataTable]] renderer AND its 'Buttons' extension can be used to download a CSV, print, or even export to PDF.
 
-**Related Issues**: [#33](https://github.com/nicolaskruchten/pivottable/issues/33), [#45](https://github.com/nicolaskruchten/pivottable/issues/45), [#55](https://github.com/nicolaskruchten/pivottable/issues/55)
+### <a name="exporting-gchart-renderer-output-to-image">Exporting Google Charts renderer output to image
 
-**Question**: How can I get 'drilldown' functionality in the built-in Table Renderer so that when I click or double-click on a cell, the relevant records are somehow made visible?
+**Question**: How can I export the output of the Google Charts Renderer to PNGs?
 
-**Current answer**: Some pivot table implementations allow you to 'drill down' or 'drill through' a given table cell to get more information about the records that that cell is summarizing. This isn't currently possible with the built-in Table Renderer but I'm studying the problem to come up with an elegant solution. . iIf you need this feature you should implement your own custom Renderer using the built-in Table Renderer as a starting point. There's also a third-party wrapper available here: http://www.nrecosite.com/pivot_table_aspnet.aspx
+**Current answer**: While possible this use case is not currently supported. Please feel free to implement a solution and issue a PR.
 
-### <a name="subtotals">Subtotals with Expand/Collapse in built-in Table Renderer
+### <a name="supporting-charting-library-x">Supporting Charting library X (vis.js, Plottable.js etc)
 
-**Related Issues**: [#25](https://github.com/nicolaskruchten/pivottable/issues/25), [#26](https://github.com/nicolaskruchten/pivottable/issues/26)
+**Question**: `rndr` ships with supported DataTable(s), Google Charts, and D3/C3 renderers, but there are many other visualization libraries out there. How can I use/are there plans to support my favorite visualization library?
 
-**Question**: How can I display subtotals in the built-in Table Renderer?
+**Current answer**: It is not a stated goal of this project to support every visualization library, but rather to structure the input for such libraries. If you really want to use a specific visualization library, your best bet is to start with one of the existing renderers and the documentation to creating your own custom renderer. You may also want to consider creating a custom data view for interacting with the data in your new custom renderer.
 
-**Current answer**: The built-in Table Renderer doesn't support subtotals. However, the excellent [Subtotal.js plugin for this library](http://nagarajanchinnasamy.com/subtotal/examples/) provides a set of Renderers that do!
+### <a name="pie-charts-in-the-chart-renderers">Pie Charts in the chart renderers
 
-### <a name="heatmap-colour-scale">Heatmap Colour Scale
+**Question**: Why aren't Pie Charts included in the Google or C3 renderers?
 
-**Related Issues**: [#496](../issues/496), [#449](../issues/449), [#433](../issues/433), [#338](../issues/338)
-
-**Question**: How can I get a different colour scale than the default white-to-red?
-
-**Current answer**: You can use the `rendererOptions.heatmap.colourScaleGenerator` parameter to specify a custom colour scale. See the [Montreal Weather example](http://nicolas.kruchten.com/pivottable/examples/montreal_2014.html).
-
-### Exporting Renderer output to Excel or Images
-
-**Related Issues**: [#58](../issues/58), [#187](../issues/187), [#112](../issues/112), [#204](../issues/204)
-
-**Question**: How can I export the output of the built-in Table Renderer to Excel? How can I export the output of the Google Charts Renderer to PNGs?
-
-**Current answer**: I think that this feature is a bit out of scope for this library, given the variety of possible Renderers. There is, however, an optional `export_renderers` file, which will generate TSV output similar to the Table Renderer, which can be copy-pasted to Excel (see [example](http://nicolas.kruchten.com/pivottable/examples/mps_export.html)). If the `export_renderers` add-on doesn't meet your needs, you could add extra code to your page to extract the information you want from the DOM and export to whatever target you are wanting, or you could implement your own renderer which includes an export function.
-
-### Supporting Charting library X (vis.js, Plottable.js etc)
-
-**Question**: ng-rndr ships with supported Google Charts and D3/C3 renderers, but there are many other visualization systems out there. How can I use/are there plans to support my favourite visualization system?
-
-**Current answer**: It is not a stated goal of this project to support every visualization library, but rather to structure the input for such libraries, so if you really want to use a specific visualization system, your best bet is to use the Google Chart or D3/C3 renderers as a starting point to creating your own.
-
-I chose Google Charts initially because it was the only library available at that time that supported line/bar/stacked charts with basically identical input formats and provided decent tooltip and legend support. I added C3 support because that library met the above requirements, while being self-hostable (you don't need to request the javascript from Google).
-
-### Pie Charts in the chart renderers
-
-**Related Issues**: [#66](../issues/66), [#188](../pull/188)
-
-**Question**: Why aren't Pie Charts included in the chart renderers?
-
-**Current answer**: Pie Charts give wrong/misleading output in Google Charts if activated naively (see [my reply to this PR](../pull/188#issuecomment-50277394)) so they are not included.
-
-In order for Pie Charts to be first class citizens in PivotTable.js, we would have to be able to display multiple pie charts at once (sharing legends!), based on what the user put in the 'columns' section of the UI, but neither Google Charts nor C3 easily make it possible to do this at the moment.
+**Current answer**: For the [[PivotData]] data view powered visualizations Pie Charts give wrong/misleading output in Google Charts if activated naively so they are not included. In order for Pie Charts to be first class citizens, we would have to be able to display multiple pie charts at once (sharing legends!), based on what configured in the 'columns' of the data view meta, but neither Google Charts nor C3 easily make it possible to do this at the moment.
